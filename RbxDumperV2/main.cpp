@@ -97,6 +97,7 @@ static void dumpAllOffsets() {
     Dump::Interactables();
 	Dump::Animation();
     Dump::Scripts();
+    Dump::MeshContentProvider();
 
     Dump::FFlags();
 }

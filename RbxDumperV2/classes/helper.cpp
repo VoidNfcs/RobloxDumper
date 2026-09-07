@@ -10,7 +10,7 @@ namespace Helper {
                 uintptr_t addressToCheck = config.targetInstances[j] + i;
 
                 uintptr_t val = Mem::Read<uintptr_t>(addressToCheck);
-				string valueAtAddress = GetRTTI(val);
+				string valueAtAddress = rtti::get(val);
 
                 if (valueAtAddress != config.expectedValues[j]) {
                     allMatch = false;

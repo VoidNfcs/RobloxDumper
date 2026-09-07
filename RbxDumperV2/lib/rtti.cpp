@@ -4,13 +4,15 @@
 #include <TlHelp32.h>
 #include <DbgHelp.h>
 
-#include <vector>
-#include <string>
+#include <algorithm>
 #include <cstdint>
+#include <cstring>
+#include <string>
+#include <vector>
 
 #pragma comment(lib, "Dbghelp.lib")
 
-struct RTTICompleteObjectLocator {
+struct RttiCompleteObjectLocator {
     DWORD signature;
     DWORD offset;
     DWORD cdOffset;
@@ -30,89 +32,103 @@ struct ModuleInfo {
     uintptr_t endAddress;
 };
 
-static bool IsAllZeros(const std::string& str) {
-    return std::all_of(
-        str.begin(),
-        str.end(),
-        [](char c) { return c == '\0'; }
-    );
+static std::vector<ModuleInfo> storedModules;
+
+static bool isAllZeros(const std::string& str) {
+    return ranges::all_of(str,[](const char c) { return c == '\0'; });
 }
 
-static std::string demangleSymbol(const std::string& kMangledName) {
-    if (kMangledName.empty() || kMangledName.size() > 100) {
-        return kMangledName;
+static std::string demangleSymbol(const std::string& mangledName) {
+    try {
+        if (mangledName.empty() || mangledName.size() > 100) {
+            return mangledName;
+        }
+
+        std::string name = mangledName;
+
+        if (name.rfind(".?AV", 0) == 0) {
+            name = "?" + name.substr(4);
+        }
+
+        char buffer[1024]{};
+
+        const DWORD length = UnDecorateSymbolName(
+            name.c_str(),
+            buffer,
+            static_cast<DWORD>(sizeof(buffer)),
+            UNDNAME_COMPLETE
+        );
+
+        if (!length || length >= sizeof(buffer)) {
+            return name;
+        }
+
+        std::string result(buffer, length);
+
+        if (result.rfind(" ??", 0) == 0) {
+            result.erase(0, 4);
+        }
+
+        return result.empty() ? name : result;
     }
-
-    std::string mangledName = kMangledName;
-
-    if (mangledName.rfind(".?AV", 0) == 0) {
-        mangledName = "?" + mangledName.substr(4);
-    }
-
-    char buffer[1024]{};
-
-    DWORD length = UnDecorateSymbolName(
-        mangledName.c_str(),
-        buffer,
-        static_cast<DWORD>(sizeof(buffer)),
-        UNDNAME_COMPLETE
-    );
-
-    if (length == 0) {
+    catch (...) {
         return mangledName;
     }
-
-    std::string demangledName(buffer, length);
-
-    if (demangledName.rfind(" ??", 0) == 0) {
-        demangledName.erase(0, 4);
-    }
-
-    return demangledName;
 }
 
-std::vector<ModuleInfo> GetModules(DWORD processID) {
+static std::vector<ModuleInfo> getModules(DWORD processId) {
     std::vector<ModuleInfo> modules;
 
-    HANDLE snapshot =
-        CreateToolhelp32Snapshot(
-            TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32,
-            processID
-        );
+    HANDLE snapshot = CreateToolhelp32Snapshot(
+        TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32,
+        processId
+    );
 
     if (snapshot == INVALID_HANDLE_VALUE) {
         return modules;
     }
 
     MODULEENTRY32 moduleEntry{};
-    moduleEntry.dwSize = sizeof(MODULEENTRY32);
+    moduleEntry.dwSize = sizeof(moduleEntry);
 
     if (Module32First(snapshot, &moduleEntry)) {
         do {
+            const uintptr_t baseAddress =
+                reinterpret_cast<uintptr_t>(moduleEntry.modBaseAddr);
+
+            const uintptr_t moduleSize =
+                static_cast<uintptr_t>(moduleEntry.modBaseSize);
+
+            if (!baseAddress ||
+                !moduleSize ||
+                baseAddress > UINTPTR_MAX - moduleSize) {
+                continue;
+            }
+
             modules.push_back({
-                reinterpret_cast<uintptr_t>(moduleEntry.modBaseAddr),
-                reinterpret_cast<uintptr_t>(moduleEntry.modBaseAddr) +
-                    moduleEntry.modBaseSize
+                baseAddress,
+                baseAddress + moduleSize
             });
-        }
-        while (Module32Next(snapshot, &moduleEntry));
+        } while (Module32Next(snapshot, &moduleEntry));
     }
 
     CloseHandle(snapshot);
     return modules;
 }
 
-std::vector<ModuleInfo> real_stored;
-
 static uintptr_t getModuleContaining(
-    DWORD processID,
+    DWORD processId,
     uintptr_t address
 ) {
-    if (real_stored.empty()) {
-        real_stored = GetModules(processID);
+    if (!address) {
+        return 0;
     }
 
-    for (const auto& module : real_stored) {
+    if (storedModules.empty()) {
+        storedModules = getModules(processId);
+    }
+
+    for (const auto& module : storedModules) {
         if (address >= module.baseAddress &&
             address < module.endAddress) {
             return module.baseAddress;
@@ -122,7 +138,7 @@ static uintptr_t getModuleContaining(
     return 0;
 }
 
-std::string GetRTTI(uintptr_t objectAddress) {
+std::string rtti::get(uintptr_t objectAddress) {
     if (!objectAddress || !Mem::IsValid(objectAddress)) {
         return "???";
     }
@@ -143,8 +159,8 @@ std::string GetRTTI(uintptr_t objectAddress) {
         return "???";
     }
 
-    const RTTICompleteObjectLocator col =
-        Mem::Read<RTTICompleteObjectLocator>(colAddress);
+    const RttiCompleteObjectLocator col =
+        Mem::Read<RttiCompleteObjectLocator>(colAddress);
 
     uintptr_t typeInfoAddress =
         getModuleContaining(
@@ -155,14 +171,73 @@ std::string GetRTTI(uintptr_t objectAddress) {
     if (!typeInfoAddress ||
         !Mem::IsValid(typeInfoAddress)) {
         return "???";
-    }
+        }
 
     const TypeDescriptor typeInfo =
         Mem::Read<TypeDescriptor>(typeInfoAddress);
 
-    if (IsAllZeros(typeInfo.name)) {
+    if (isAllZeros(typeInfo.name)) {
         return "???";
     }
 
     return demangleSymbol(typeInfo.name);
+}
+
+std::unordered_map<std::string, uintptr_t> rtti::scan(
+    const std::vector<std::string>& symbols
+) {
+    std::unordered_map<std::string, uintptr_t> results;
+
+    if (symbols.empty() || !Globals::baseAddress) {
+        return results;
+    }
+
+    for (const auto& symbol : symbols) {
+        results.emplace(symbol, 0);
+    }
+
+    size_t remaining = symbols.size();
+
+    for (uintptr_t offset = 0x8000000;
+         offset < 0x9000000 && remaining > 0;
+         offset += sizeof(uintptr_t)) {
+
+        const uintptr_t address =
+            Globals::baseAddress + offset;
+
+        if (!Mem::IsValid(address)) {
+            continue;
+        }
+
+        const uintptr_t objectAddress =
+            Mem::Read<uintptr_t>(address);
+
+        if (!Mem::IsValid(objectAddress)) {
+            continue;
+        }
+
+        std::string rttiName;
+
+        try {
+            rttiName = get(objectAddress);
+        }
+        catch (...) {
+            continue;
+        }
+
+        if (rttiName == "???") {
+            continue;
+        }
+
+        auto result = results.find(rttiName);
+
+        if (result != results.end() &&
+            result->second == 0) {
+
+            result->second = offset;
+            --remaining;
+            }
+         }
+
+    return results;
 }

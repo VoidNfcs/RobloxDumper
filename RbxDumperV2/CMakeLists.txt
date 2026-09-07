@@ -30,11 +30,12 @@ set(Source_Files
         dump/parts.cpp
         dump/players.cpp
         dump/scripts.cpp
-        dump/staticDump.cpp
+        dump/pointerDump.cpp
         dump/ui.cpp
         dump/workspace.cpp
         lib/rtti.cpp
         main.cpp
+        dump/meshContentProvider.cpp
 )
 
 add_executable(${PROJECT_NAME}

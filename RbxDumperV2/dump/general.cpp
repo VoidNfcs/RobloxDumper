@@ -128,18 +128,6 @@ foundname:
     }
     Globals::offsets.add("ClassBase", "Instance", baseClassOffset, "unsigned __int64");
 
-    // Compatibility, no longer dumping since i cant be bothered to fix it
-    Globals::offsets.add("Cache", "MeshContentProvider", 0, "unsigned __int64");
-    Globals::offsets.add("LRUCache", "MeshContentProvider", 0, "unsigned __int64");
-    Globals::offsets.add("MeshData", "MeshContentProvider", 0, "unsigned __int64");
-    Globals::offsets.add("ToMeshData", "MeshContentProvider", 0, "unsigned __int64");
-    Globals::offsets.add("AssetID", "MeshContentProvider", 0, "string");
-
-    Globals::offsets.add("FaceEnd", "MeshData", 0, "unsigned __int64");
-    Globals::offsets.add("FaceStart", "MeshData", 0, "unsigned __int64");
-    Globals::offsets.add("VertexEnd", "MeshData", 0, "unsigned __int64");
-    Globals::offsets.add("VertexStart", "MeshData", 0, "unsigned __int64");
-
     uintptr_t knownInstance = Roblox::FindFirstChild(workspace, "Position");
     bool found = false;
 

@@ -49,61 +49,32 @@ void Dump::StaticDump()
 		system("pause");
 	}
 
-	Logger::Log(Logger::Level::Info, "Scanning for VisualEngine::Pointer...");
-	uintptr_t visualEnginePointer = 0;
-	vector<Dissasembler::Instruction> visualInstructions = Dissasembler::FindString("AutoCapture_{}_Frames-{}-{}.raw", dec);
+	Logger::Log(Logger::Level::Info, "Scanning for VisualEngine::Pointer && FakeDataModel::Pointer...");
 
-	for (const auto& instruction : visualInstructions)
-	{
-		if (instruction.info.mnemonic == ZYDIS_MNEMONIC_XCHG)
-		{
-			uintptr_t addr = instruction.address + instruction.info.length + dec.GetMemoryDisplacement(instruction);
-			for (int j = 8; j < 50; j++)
-			{
-				uintptr_t possibleVisual = Mem::Read<uintptr_t>(Globals::baseAddress + addr + j);
-				for (int i = 0x500; i < 0x1000; i++)
-				{
-					Vector2 dimensions = Mem::Read<Vector2>(possibleVisual + i);
-					if (abs(dimensions.x - Globals::windowResolution.x) <= 5.f && abs(dimensions.y - Globals::windowResolution.y) <= 5.f)
-					{
-						visualEnginePointer = addr + j;
-						break;
-					}
-				}
+	const std::vector<std::string> rttiSymbols = {
+		"RBX::Graphics::VisualEngine",
+		"RBX::DataModel"
+	};
 
-				if (visualEnginePointer != 0) break;
-			}
+	const auto results = rtti::scan(rttiSymbols);
 
-			if (visualEnginePointer != 0) break;
-		}
-	}
+	const auto visualEngineIt = results.find("RBX::Graphics::VisualEngine");
+	const auto dataModelIt = results.find("RBX::DataModel");
+
+	const uintptr_t visualEnginePointer = visualEngineIt != results.end() ? visualEngineIt->second : 0;
+	const uintptr_t fakeDataModelPointer = dataModelIt != results.end() ? dataModelIt->second : 0;
 
 	if (!visualEnginePointer) {
 		Logger::Log(Logger::Level::Error, "!!!!! VisualEngine::Pointer failed to dump !!!!!");
 		system("pause");
 	}
 
-	Logger::Log(Logger::Level::Info, "Scanning for FakeDataModel::Pointer...");
-	uintptr_t fakeDataModelPointer = 0;
-
-	for (uintptr_t offset = 0x8000000; offset < 0x9000000; offset += sizeof(uintptr_t))
-	{
-		auto possibleDm = Mem::Read<uintptr_t>(Globals::baseAddress + offset);
-
-		if (GetRTTI(possibleDm) == "RBX::DataModel")
-		{
-			fakeDataModelPointer = offset;
-			break;
-		}
-	}
-
-	if (!fakeDataModelPointer)
-	{
+	if (!fakeDataModelPointer) {
 		Logger::Log(Logger::Level::Error, "!!!!! FakeDataModel::Pointer failed to dump !!!!!");
 		system("pause");
 	}
 
-	Logger::Log(Logger::Level::Success, "Finished static dump!");
+	Logger::Log(Logger::Level::Success, "Finished main pointer dump!");
 
 	Globals::offsets.add("Pointer", "TaskScheduler", taskSchedulerPointer, "unsigned __int64");
 	Globals::offsets.add("Pointer", "VisualEngine", visualEnginePointer, "unsigned __int64");

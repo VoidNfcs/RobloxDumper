@@ -13,6 +13,7 @@ namespace Dump {
 	void Interactables();
 	void Animation();
 	void Scripts();
+	void MeshContentProvider();
 
 	void FFlags();
 }

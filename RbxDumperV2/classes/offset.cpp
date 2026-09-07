@@ -104,6 +104,7 @@ namespace RbxDumper
 			out << "/*                  https://offsets.imtheo.lol                  " << endl;
 			out << "/* -------------------------------------------------------------" << endl;
 			out << "/*  Dumped With     : RbxDumperV2                               " << endl;
+			out << "/*  Source code     : https://git.imtheo.lol/theo/RbxDumperV2   " << endl;
 			out << "/*  Roblox Version  : " << Globals::clientVersion << endl;
 			out << "/*  Dumper Version  : " << Globals::dumperVersion << endl;
 			out << "/*  Dumped At       : " << timestamp.str() << " (GMT)" << endl;
@@ -149,6 +150,7 @@ namespace RbxDumper
 			out << "/*                  https://offsets.imtheo.lol                  " << endl;
 			out << "/* -------------------------------------------------------------" << endl;
 			out << "/*  Dumped With     : RbxDumperV2                               " << endl;
+			out << "/*  Source code     : https://git.imtheo.lol/theo/RbxDumperV2   " << endl;
 			out << "/*  Roblox Version  : " << Globals::clientVersion << endl;
 			out << "/*  Dumper Version  : " << Globals::dumperVersion << endl;
 			out << "/*  Dumped At       : " << timestamp.str() << " (GMT)" << endl;
@@ -208,6 +210,7 @@ namespace RbxDumper
 			out << "/*                  https://offsets.imtheo.lol                  " << endl;
 			out << "/* -------------------------------------------------------------" << endl;
 			out << "/*  Dumped With     : RbxDumperV2                               " << endl;
+			out << "/*  Source code     : https://git.imtheo.lol/theo/RbxDumperV2   " << endl;
 			out << "/*  Roblox Version  : " << Globals::clientVersion << endl;
 			out << "/*  Dumper Version  : " << Globals::dumperVersion << endl;
 			out << "/*  Dumped At       : " << timestamp.str() << " (GMT)" << endl;
@@ -267,6 +270,7 @@ namespace RbxDumper
 			orderedRoot["Dumper Version"] = Globals::dumperVersion;
 			orderedRoot["Dumped With"] = "RbxDumperV2";
 			orderedRoot["Dumped At"] = timestamp.str();
+			orderedRoot["Source Code"] = "https://git.imtheo.lol/theo/RbxDumperV2";
 			orderedRoot["Discord"] = "https://offsets.imtheo.lol/discord";
 			orderedRoot["Total Offsets"] = offsets.size();
 			orderedRoot[namespaceName] = offsetsJson;
@@ -287,6 +291,7 @@ namespace RbxDumper
 			orderedRoot["Dumper Version"] = Globals::dumperVersion;
 			orderedRoot["Dumped With"] = "RbxDumperV2";
 			orderedRoot["Dumped At"] = timestamp.str();
+			orderedRoot["Source Code"] = "https://git.imtheo.lol/theo/RbxDumperV2";
 			orderedRoot["Discord"] = "https://offsets.imtheo.lol/discord";
 			orderedRoot["Types"] = offsetsJson;
 
