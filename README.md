@@ -2,6 +2,14 @@
 
 An offset and FFlag dumper for Roblox.
 
+This project was originally created for researching and reverse engineering Roblox internals and gaining more experience in using tools such as IDA. After sharing some of my research and findings, I started getting requests for offsets, which eventually led to the creation of RbxDumperV2.
+
+After working on the project for a while, I have decided to make the source code public. At this point, I don't have much motivation or interest in actively developing the project anymore, mainly due to the community surrounding it.
+
+I will continue uploading offsets to [offsets.imtheo.lol](https://offsets.imtheo.lol) whenever Roblox and will fix things when they break, but don't expect frequent updates, new offsets, or major features from me.
+
+If you'd like to add something or improve the project, feel free to open a pull request. Just make sure to read the [contributing](#contributing) guidelines first. ;)
+
 ---
 
 ## Installation
@@ -24,33 +32,24 @@ An offset and FFlag dumper for Roblox.
    cmake --build cmake-build-release --config Release
    ```
 
----
+#### Configuration
 
-## Configuration
-
-Create a file named `config.json` in the same directory as the scripts/executable:
+Create a file named `config.json` in the same directory as the scripts/executable (if it dosen't exist):
 
 ```json
 {
     "dumpedRobloxPath": "DumpedRoblox.exe",
-    "userDisplayName": "YOUR_DISPLAY_NAME",
     "placeId": 113264082193197,
     "gameId": 8220026920,
-    "creatorId": 8979812863,
-    "userId": YOUR_USER_ID
+    "creatorId": 8979812863
 }
 ```
-
-### Config Notes:
-- Keep `placeId`, `gameId`, `creatorId`, and `dumpedRobloxPath` as default unless using your own game.
-- Change `userDisplayName` and `userId` to your own account's display name and user ID.
-
 ---
 
 ## How to Run
 
-1. Open Roblox and join the [game](https://www.roblox.com/games/113264082193197/Dumper9000) using the account specified in `config.json`.
-   - Make sure you dont move your camera around in game after joining, if you do rejoin the game before dumping
+1. Open Roblox and join the [game](https://www.roblox.com/games/113264082193197/Dumper9000).
+   - Make sure you don't move your camera around in game after joining, if you do rejoin the game before dumping
 2. Once in-game, run `run_dumper.bat`.
    - This runs `vulkan` to dump the Roblox process to `DumpedRoblox.exe`.
    - Once the percentage reaches ~40%, press CTRL + C. It may ask you if you want to terminate the batch job, if so, type `n` then press enter.

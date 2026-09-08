@@ -45,7 +45,7 @@ void Dump::MeshContentProvider() {
         auto prev = Mem::Read<uintptr_t>(ptr + 0x8);
         if (Mem::IsValid(next) && Mem::IsValid(prev)) {
             Globals::offsets.add("Head", "MemEnforcedLRUCache", i);
-            break; 
+            break;
         }
     }
 
@@ -70,7 +70,7 @@ void Dump::MeshContentProvider() {
             break;
         }
     }
-    
+
     auto assetid = Globals::offsets.get("AssetID", "LRUNode").value;
     if (!assetid) {
         Logger::Log(Logger::Level::Warning, "Failed to get LRUNode::AssetID");
