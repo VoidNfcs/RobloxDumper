@@ -86,18 +86,26 @@ void Dump::Players() {
 		{ localPlayer }
 	));
 
+	uintptr_t workspace = Roblox::FindFirstChild(Globals::dataModel, "Workspace");
+
+    uintptr_t userIdFolder = Roblox::FindFirstChild(workspace, "UserID");
+	uintptr_t userId = std::stoull(Roblox::GetName(Roblox::GetChildren(userIdFolder)[0]));
+
 	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
 		"UserId",
 		"Player",
 		{ localPlayer },
-		{ DumperConstants::userId }
+		{ userId }
 	));
+
+	uintptr_t displayNameFolder = Roblox::FindFirstChild(workspace, "DisplayName");
+	std::string displayName = Roblox::GetName(Roblox::GetChildren(displayNameFolder)[0]);
 
 	Helper::DoBasicScan(BasicScanConfig<string>(
 		"DisplayName",
 		"Player",
 		{ localPlayer },
-		{ DumperConstants::userDisplayName },
+		{ displayName },
 		0x100
 	));
 
@@ -115,7 +123,6 @@ void Dump::Players() {
 		{ 342.853f }
 	));
 
-	uintptr_t workspace = Roblox::FindFirstChild(Globals::dataModel, "Workspace");
 	uintptr_t character = Roblox::FindFirstChild(workspace, Roblox::GetName(localPlayer));
 
 	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(

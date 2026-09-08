@@ -1,5 +1,13 @@
 #include "../globals.h"
 
+static Vector2 scaleFromBaseResolution(const Vector2& value, const Vector2& base)
+{
+	return {
+		value.x * (Globals::windowResolution.x / base.x),
+		value.y * (Globals::windowResolution.y / base.y)
+	};
+}
+
 void Dump::UI() {
 	uintptr_t players = Roblox::FindFirstChild(Globals::dataModel, "Players");
 	uintptr_t localPlayer = Roblox::GetChildren(players)[0];
@@ -140,18 +148,28 @@ void Dump::UI() {
 		0.01f
 	)).value;
 
-	Helper::DoBasicScan(BasicScanConfig<Vector2>(
+	Helper::DoBasicScan(BasicScanConfig<float>(
 		"AbsoluteSize",
 		"GuiBase2D",
 		{ testFrame1 },
-		{ Vector2(931.360f, 315.642f) }
+		{ scaleFromBaseResolution(Vector2(931.360f, 315.642f), Vector2(1920, 1080)).x },
+		0x0,
+		0x1000,
+		0x1,
+		false,
+		10.f
 	));
 
-	Helper::DoBasicScan(BasicScanConfig<Vector2>(
+	Helper::DoBasicScan(BasicScanConfig<float>(
 		"AbsolutePosition",
 		"GuiBase2D",
 		{ testFrame1 },
-		{ Vector2(303.480f, 269.684f) }
+		{ scaleFromBaseResolution(Vector2(303.480f, 269.684f), Vector2(1920, 1080)).x },
+		0x0,
+		0x1000,
+		0x1,
+		false,
+		10.f
 	));
 
 	Globals::offsets.add("AbsoluteRotation", "GuiBase2D", rotationOff, "float");

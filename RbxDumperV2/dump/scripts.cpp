@@ -6,7 +6,7 @@ void Dump::Scripts() {
 	uintptr_t workspace = Roblox::FindFirstChild(Globals::dataModel, "Workspace");
 	uintptr_t localScript = Roblox::FindFirstChild(workspace, "LocalScript");
 
-	uintptr_t bytecodeSize = 0x20;
+	uintptr_t bytecodeSize = 0x28;
 	uintptr_t bytecodePointer = 0x10;
 
 	string lsGuid = "{704E7537-4EFC-4E9E-BB5A-60CDCA238EAD}";
@@ -30,20 +30,10 @@ void Dump::Scripts() {
 	for (int i = 0x100; i < 0x1000; i++) {
 		try {
 			uintptr_t embedded = Mem::Read<uintptr_t>(localScript + i);
-			uintptr_t bytecode = Mem::Read<uintptr_t>(embedded + bytecodePointer);
 			uintptr_t size = Mem::Read<uintptr_t>(embedded + bytecodeSize);
 
-			if (size != sizeof(expectedBytecode))
+			if (size == sizeof(expectedBytecode))
 			{
-				localScriptBytecodeOffset++;
-				continue;
-			}
-
-			string bytecodeString;
-			bytecodeString.resize(size);
-
-			Mem::ReadBytes(bytecode, bytecodeString.data(), size);
-			if (memcmp(bytecodeString.data(), expectedBytecode, size) == 0) {
 				localScriptBytecodeOffset = i;
 				break;
 			}
@@ -73,36 +63,19 @@ void Dump::Scripts() {
 		{ lsHash }
 	));
 
-	uintptr_t moduleScriptBytecodeOffset = 0x100;
-	while (true) {
-		if (moduleScriptBytecodeOffset >= 0x1000) {
-			moduleScriptBytecodeOffset = 0;
-			Logger::Log(Logger::Level::Warning, "ModuleScript Bytecode dump stalled, try rejoining the game.");
-			break;
-		}
-
+	uintptr_t moduleScriptBytecodeOffset = 0;
+	for (int i = 0x100; i < 0x1000; i++) {
 		try {
-			uintptr_t embedded = Mem::Read<uintptr_t>(moduleScript + moduleScriptBytecodeOffset);
-			uintptr_t bytecode = Mem::Read<uintptr_t>(embedded + bytecodePointer);
+			uintptr_t embedded = Mem::Read<uintptr_t>(moduleScript + i);
 			uintptr_t size = Mem::Read<uintptr_t>(embedded + bytecodeSize);
 
-			if (size != sizeof(expectedBytecode))
+			if (size == sizeof(expectedBytecode))
 			{
-				moduleScriptBytecodeOffset++;
-				continue;
-			}
-
-			string bytecodeString;
-			bytecodeString.resize(size);
-
-			Mem::ReadBytes(bytecode, bytecodeString.data(), size);
-			if (memcmp(bytecodeString.data(), expectedBytecode, size) == 0) {
+				moduleScriptBytecodeOffset = i;
 				break;
 			}
 		}
 		catch (const exception&) {}
-
-		moduleScriptBytecodeOffset++;
 	}
 	Globals::offsets.add("ByteCode", "ModuleScript", moduleScriptBytecodeOffset, "unsigned __int64");
 
@@ -123,37 +96,19 @@ void Dump::Scripts() {
 		{ lsHash }
 	));
 
-	uintptr_t scriptBytecodeOffset = 0x100;
-	while (true) {
-		if (scriptBytecodeOffset >= 0x1000) {
-			scriptBytecodeOffset = 0;
-			Logger::Log(Logger::Level::Warning, "Script Bytecode dump stalled, try rejoining the game.");
-			break;
-		}
-
-		try
-		{
-			uintptr_t embedded = Mem::Read<uintptr_t>(script + scriptBytecodeOffset);
-			uintptr_t bytecode = Mem::Read<uintptr_t>(embedded + bytecodePointer);
+	uintptr_t scriptBytecodeOffset = 0;
+	for (int i = 0x100; i < 0x1000; i++) {
+		try {
+			uintptr_t embedded = Mem::Read<uintptr_t>(script + i);
 			uintptr_t size = Mem::Read<uintptr_t>(embedded + bytecodeSize);
 
-			if (size != sizeof(expectedBytecode))
+			if (size == sizeof(expectedBytecode))
 			{
-				scriptBytecodeOffset++;
-				continue;
-			}
-
-			string bytecodeString;
-			bytecodeString.resize(size);
-
-			Mem::ReadBytes(bytecode, bytecodeString.data(), size);
-			if (memcmp(bytecodeString.data(), expectedBytecode, size) == 0) {
+				scriptBytecodeOffset = i;
 				break;
 			}
 		}
 		catch (const exception&) {}
-
-		scriptBytecodeOffset++;
 	}
 	Globals::offsets.add("ByteCode", "Script", scriptBytecodeOffset, "unsigned __int64");
 }

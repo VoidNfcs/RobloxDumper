@@ -6,21 +6,21 @@ void Dump::DataModel() {
 		"PlaceId",
 		"DataModel",
 		{ Globals::dataModel },
-		{ DumperConstants::placeId }
+		{ DumperConfig::placeId }
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
 		"GameId",
 		"DataModel",
 		{ Globals::dataModel },
-		{ DumperConstants::gameId }
+		{ DumperConfig::gameId }
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
 		"CreatorId",
 		"DataModel",
 		{ Globals::dataModel },
-		{ DumperConstants::creatorId }
+		{ DumperConfig::creatorId }
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(

@@ -114,13 +114,12 @@ namespace Globals {
 	}
 }
 
-namespace DumperConstants {
+namespace DumperConfig {
 	inline uintptr_t placeId = 0;
 	inline uintptr_t gameId = 0;
 	inline uintptr_t creatorId = 0;
-	inline uintptr_t userId = 0;
+
 	inline std::string dumpedRobloxPath = "";
-	inline std::string userDisplayName = "";
 
 	inline bool load(const std::string& configPath = "config.json") {
 		std::string resolvedPath = configPath;
@@ -145,15 +144,9 @@ namespace DumperConstants {
 			json config = json::parse(inFile);
 
 			if (config.contains("dumpedRobloxPath")) dumpedRobloxPath = config["dumpedRobloxPath"].get<std::string>();
-			else if (config.contains("robloxPath")) dumpedRobloxPath = config["robloxPath"].get<std::string>();
-			else if (config.contains("dumpPath")) dumpedRobloxPath = config["dumpPath"].get<std::string>();
-
-			if (config.contains("userDisplayName")) userDisplayName = config["userDisplayName"].get<std::string>();
-
 			if (config.contains("placeId")) placeId = config["placeId"].get<uintptr_t>();
 			if (config.contains("gameId")) gameId = config["gameId"].get<uintptr_t>();
 			if (config.contains("creatorId")) creatorId = config["creatorId"].get<uintptr_t>();
-			if (config.contains("userId")) userId = config["userId"].get<uintptr_t>();
 
 			return true;
 		} catch (const std::exception& e) {

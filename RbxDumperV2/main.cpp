@@ -110,12 +110,12 @@ int main(const int argc, char* argv[])
     SetPriorityClass(processHandle, REALTIME_PRIORITY_CLASS);
     system(("title RbxDumper (" + Globals::dumperVersion + ")").c_str());
 
-    if (!DumperConstants::load()) {
+    if (!DumperConfig::load()) {
         system("pause");
         return -1;
     }
 
-    std::string robloxExePath = DumperConstants::dumpedRobloxPath;
+    std::string robloxExePath = DumperConfig::dumpedRobloxPath;
     if (argc > 1) {
         robloxExePath = argv[1];
     }
