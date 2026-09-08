@@ -1,19 +1,35 @@
 #include "../globals.h"
 
-static constexpr bool areMatricesSimilar(const ViewMatrix_t& matA, const ViewMatrix_t& matB, float epsilon = 0.0001f)
+bool isValidViewMatrix(const ViewMatrix_t& mat)
 {
+	if (std::abs(mat.arrData[2][3] - 0.1f) > 0.01f)
+		return false;
+
+	if (std::abs(mat.arrData[3][2] + 1.0f) < 0.01f &&
+		std::abs(mat.arrData[3][3]) < 0.01f)
+	{
+		return false;
+	}
+
+	if (std::abs(mat.arrData[3][3]) < 10.0f ||
+		std::abs(mat.arrData[3][3]) > 10000.0f)
+	{
+		return false;
+	}
+
 	for (int r = 0; r < 4; r++)
 	{
 		for (int c = 0; c < 4; c++)
 		{
-			float diff = matA.arrData[r][c] - matB.arrData[r][c];
-			if (diff < 0) diff = -diff;
-			if (diff > epsilon)
+			const float value = mat.arrData[r][c];
+
+			if (std::isnan(value) || std::isinf(value))
 				return false;
 		}
 	}
+
 	return true;
-}
+};
 
 void Dump::StaticDump()
 {
@@ -140,18 +156,10 @@ foundjob: {
 		{ Globals::windowResolution }
 	));
 
-	ViewMatrix_t targetMatrix{
-		0.7275f, 0.0000f, 0.0000f, 0.0000f,
-		0.0000f, 1.2493f, -0.3348f, -5.6194f,
-		0.0000f, 0.0000f, 0.0000f, 0.1000f,
-		0.0000f, -0.2588f, -0.9659f, 13.6642f
-	};
+	for (uintptr_t offset = 0x0; offset < 0x1000; offset += 0x10) {
+		const ViewMatrix_t candidateMatrix = Mem::Read<ViewMatrix_t>(visualEngine + offset);
 
-	for (uintptr_t offset = 0x0; offset <= 0x1000; offset += 0x2)
-	{
-		auto candidateMatrix = Mem::Read<ViewMatrix_t>(visualEngine + offset);
-
-		if (areMatricesSimilar(candidateMatrix, targetMatrix))
+		if (isValidViewMatrix(candidateMatrix))
 		{
 			Globals::offsets.add("ViewMatrix", "VisualEngine", offset, "ViewMatrix_t");
 			break;
