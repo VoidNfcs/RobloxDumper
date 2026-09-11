@@ -143,6 +143,35 @@ public:
             throw DriverException("NtReadVirtualMemory failed");
     }
 
+    static std::vector<uint8_t> ReadBytesSafe(uintptr_t addr, size_t size) {
+        if (!IsValid(addr) || size == 0) return {};
+
+        std::vector<uint8_t> buffer(size);
+        SIZE_T bytesRead = 0;
+
+        NTSTATUS status = ntReadVirtualMemoryFn(
+            processHandle,
+            (PVOID)addr,
+            buffer.data(),
+            size,
+            &bytesRead
+        );
+
+        if (status != 0 || bytesRead == 0) {
+            return {};
+        }
+
+        if (bytesRead < size) {
+            buffer.resize(bytesRead);
+        }
+
+        return buffer;
+    }
+
+    static HANDLE GetHandle() {
+        return processHandle;
+    }
+
     static void Shutdown() {
         if (processHandle && processHandle != INVALID_HANDLE_VALUE) {
             CloseHandle(processHandle);

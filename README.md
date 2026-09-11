@@ -16,8 +16,8 @@ If you'd like to add something or improve the project, feel free to open a pull 
 
 ### Option A: Prebuilt Release
 1. Go to the [Releases](https://git.imtheo.lol/theo/RbxDumperV2/releases) page.
-2. Download `release.zip` and extract it into a folder. The zip includes `RbxDumperV2.exe`, `download_vulkan.bat`, and `run_dumper.bat`.
-3. Run `download_vulkan.bat` once to download `vulkan.exe` into the `vulkan/` folder.
+2. Download `release.zip` and extract it into a folder.
+3. [Run](#how-to-run)
 
 ### Option B: Building from Source
 1. Clone the repository:
@@ -25,12 +25,13 @@ If you'd like to add something or improve the project, feel free to open a pull 
    git clone https://git.imtheo.lol/theo/RbxDumperV2.git
    cd RbxDumperV2
    ```
-2. Run `download_vulkan.bat` once to download `vulkan.exe` into the `vulkan/` folder.
-3. Build using CMake in **Release** (or **Debug**) mode:
+2. Build using CMake in **Release** (or **Debug**) mode:
    ```cmd
    cmake -B cmake-build-release -DCMAKE_BUILD_TYPE=Release
    cmake --build cmake-build-release --config Release
    ```
+3. [Setup](#configuration)
+4. [Run](#how-to-run)
 
 #### Configuration
 
@@ -38,7 +39,6 @@ Create a file named `config.json` in the same directory as the scripts/executabl
 
 ```json
 {
-    "dumpedRobloxPath": "DumpedRoblox.exe",
     "placeId": 113264082193197,
     "gameId": 8220026920,
     "creatorId": 8979812863
@@ -49,21 +49,13 @@ Create a file named `config.json` in the same directory as the scripts/executabl
 ## How to Run
 
 1. Open Roblox and join the [game](https://www.roblox.com/games/113264082193197/Dumper9000).
-   - Make sure you don't move your camera around in game after joining, if you do rejoin the game before dumping
-2. Once in-game, run `run_dumper.bat`.
-   - This runs `vulkan` to dump the Roblox process to `DumpedRoblox.exe`.
-   - Once the percentage reaches ~40%, press CTRL + C. It may ask you if you want to terminate the batch job, if so, type `n` then press enter.
-   - Then it automatically launches the dumper.
+   - Make sure you don't move your camera around in game after joining, if you do, rejoin the game before dumping
+2. Once in-game, run `run_dumper.bat` (or execute `RbxDumperV2.exe`).
 3. The dumped offsets and FFlags will be saved in a versioned directory (e.g. `version-xxxxxxxx/`).
 
 ---
 
 ## Contributing
-
-All development, issues, and pull requests are managed on the self-hosted Git instance at:
-👉 **[https://git.imtheo.lol/theo/RbxDumperV2](https://git.imtheo.lol/theo/RbxDumperV2)**
-
-Pull requests or issues submitted elsewhere will not be reviewed or accepted.
 
 ### AI & LLM Policy
 - **AI-assisted contributions are allowed, but work must be mostly human-written.**

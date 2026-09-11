@@ -95,7 +95,7 @@ namespace Dissasembler
                 std::cout << std::hex << inst.address << "  " << inst.text << "\n";
         }
 
-        uintptr_t GetMemoryDisplacement(const Dissasembler::Instruction& inst)
+        static uintptr_t GetMemoryDisplacement(const Dissasembler::Instruction& inst)
         {
             for (size_t i = 0; i < inst.info.operand_count_visible; i++) {
                 const auto& op = inst.operands[i];
@@ -104,46 +104,17 @@ namespace Dissasembler
             }
             return 0;
         }
+
+        static uintptr_t GetRipDisplacement(const Dissasembler::Instruction& inst)
+        {
+            for (size_t i = 0; i < inst.info.operand_count_visible; i++) {
+                const auto& op = inst.operands[i];
+                if (op.type == ZYDIS_OPERAND_TYPE_MEMORY && 
+                    (op.mem.base == ZYDIS_REGISTER_RIP || op.mem.base == ZYDIS_REGISTER_NONE) &&
+                    op.mem.disp.has_displacement)
+                    return op.mem.disp.value;
+            }
+            return 0;
+        }
     };
-
-    inline std::vector<Dissasembler::Instruction> FindString(
-        const std::string& name,
-        Decoder& dec,
-        size_t bytesAbove = 100,
-        size_t bytesTotal = 200)
-    {
-        auto& buffer = PatternScanning::buffer;
-
-        auto it = std::search(buffer.begin(), buffer.end(), name.begin(), name.end());
-        if (it == buffer.end()) {
-            return {};
-        }
-
-        uintptr_t stringOffset = std::distance(buffer.begin(), it);
-
-        uintptr_t ref = PatternScanning::FindStringReference(buffer, stringOffset);
-        if (!ref) {
-            return {};
-        }
-
-        size_t start = (ref > bytesAbove) ? ref - bytesAbove : 0;
-
-        return dec.Disassemble(start, bytesTotal, start);
-    }
-
-    inline std::vector<Dissasembler::Instruction> FindFunc(
-        uintptr_t offset,
-        size_t bytesAbove = 100,
-        size_t bytesTotal = 200)
-    {
-        auto& buffer = PatternScanning::buffer;
-        uintptr_t ref = PatternScanning::FindBranchReference(buffer, offset);
-        if (!ref)
-            return {};
-
-        size_t start = (ref > bytesAbove) ? ref - bytesAbove : 0;
-
-        Dissasembler::Decoder dec(buffer);
-        return dec.Disassemble(start, bytesTotal, start);
-    }
 }

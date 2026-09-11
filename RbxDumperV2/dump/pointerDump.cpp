@@ -33,24 +33,28 @@ bool isValidViewMatrix(const ViewMatrix_t& mat)
 
 void Dump::StaticDump()
 {
-	Logger::Log(Logger::Level::Debug, "Loading buffer into disassembler...");
-	Dissasembler::Decoder dec(PatternScanning::buffer);
-
 	Logger::Log(Logger::Level::Info, "Scanning for TaskScheduler::Pointer...");
 	uintptr_t taskSchedulerPointer = 0;
-	auto taskInstructions = Dissasembler::FindString("Default job arbiter must always be valid", dec, 50, 150);
 
-	for (const auto& instruction : taskInstructions)
+
+	auto stringMatches = Helper::ScanStringRuntime("Default job arbiter must always be valid");
+	for (uintptr_t strAddr : stringMatches)
 	{
-		if (instruction.info.mnemonic == ZYDIS_MNEMONIC_MOV &&
-			instruction.operands[0].type == ZYDIS_OPERAND_TYPE_MEMORY) {
-			uintptr_t addr = instruction.address + instruction.info.length + dec.GetMemoryDisplacement(instruction);
-			uintptr_t possibleSched = Mem::Read<uintptr_t>(Globals::baseAddress + addr);
+		auto xrefs = Helper::ScanXrefsRuntime(strAddr);
+		for (uintptr_t xref : xrefs)
+		{
+			auto taskInstructions = Helper::DisassembleRuntime(xref, 200, 50);
 
-			for (int i = 0x0; i < 0xff; i++)
+			for (const auto& instruction : taskInstructions)
 			{
-				double targetFps = 1 / Mem::Read<double>(possibleSched + i);
-				if (abs(targetFps - Globals::maxFps) < 1.0) {
+				if (instruction.info.mnemonic == ZYDIS_MNEMONIC_MOV) {
+					uintptr_t disp = Dissasembler::Decoder::GetRipDisplacement(instruction);
+					if (disp == 0) continue;
+
+					uintptr_t addr = instruction.address + instruction.info.length + disp;
+					uintptr_t possibleSched = Mem::Read<uintptr_t>(Globals::baseAddress + addr);
+					if (!Mem::IsValid(possibleSched)) continue;
+
 					taskSchedulerPointer = addr;
 					break;
 				}
@@ -58,6 +62,8 @@ void Dump::StaticDump()
 
 			if (taskSchedulerPointer != 0) break;
 		}
+
+		if (taskSchedulerPointer != 0) break;
 	}
 
 	if (!taskSchedulerPointer) {

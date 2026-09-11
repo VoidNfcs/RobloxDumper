@@ -39,7 +39,7 @@ static string getModulePathByName(DWORD processId, const string& moduleName) {
     return "";
 }
 
-static void init(const std::string& path) {
+static void init() {
 	Logger::Log(Logger::Level::Info, "Initializing...");
 
     const auto hwnd = FindWindowA(nullptr, "Roblox");
@@ -77,8 +77,6 @@ static void init(const std::string& path) {
     }
 
     Logger::Log(Logger::Level::Info, "Client version: " + Globals::clientVersion);
-    Logger::Log(Logger::Level::Info, "Loading roblox from: " + path);
-    PatternScanning::Init(path);
     Mem::Initialize(processId);
     Logger::Log(Logger::Level::Success, "Init success!");
 }
@@ -115,18 +113,7 @@ int main(const int argc, char* argv[])
         return -1;
     }
 
-    std::string robloxExePath = DumperConfig::dumpedRobloxPath;
-    if (argc > 1) {
-        robloxExePath = argv[1];
-    }
-
-    if (robloxExePath.empty()) {
-        Logger::Log(Logger::Level::Error, "dumpedRobloxPath is missing in config.json!");
-        system("pause");
-        return -1;
-    }
-
-    init(robloxExePath);
+    init();
     dumpAllOffsets();
 
 	Logger::Log(Logger::Level::Info, "Writing offsets to files...");

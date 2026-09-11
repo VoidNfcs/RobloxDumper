@@ -127,5 +127,9 @@ namespace Helper {
 	}
 
 	RbxDumper::Offset DoRTTIScan(RTTIScanConfig config);
-	uintptr_t DoPatternScan(string pattern, bool printInstructions = false, uintptr_t offset = 0);
+	
+	std::vector<uintptr_t> ScanStringRuntime(const std::string& target, uintptr_t maxScanSize = 0x10000000);
+	std::vector<uintptr_t> ScanXrefsRuntime(uintptr_t targetAddress, uintptr_t maxScanSize = 0x8000000);
+	std::vector<Dissasembler::Instruction> DisassembleRuntime(uintptr_t address, size_t size, size_t bytesAbove = 0);
+	std::vector<Dissasembler::Instruction> FindStringRuntime(const std::string& targetString, size_t bytesAbove = 100, size_t bytesTotal = 200);
 }
