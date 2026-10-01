@@ -176,6 +176,13 @@ void Dump::Parts() {
         { meshPart },
         { "rbxassetid://73879578225090" }
     ));
+	
+	Helper::DoBasicScan(BasicScanConfig<Vector3>(
+        "MeshSize",
+        "MeshPart",
+        { meshPart },
+        { Vector3(4.028f, 2.956f, 4.028f) }
+    ));
 
     uintptr_t thePart = Roblox::FindFirstChild(workspace, "ThePart");
     uintptr_t thePart2 = Roblox::FindFirstChild(workspace, "ThePart2");
