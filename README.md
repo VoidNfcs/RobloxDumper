@@ -41,7 +41,8 @@ Create a file named `config.json` in the same directory as the scripts/executabl
 {
     "placeId": 113264082193197,
     "gameId": 8220026920,
-    "creatorId": 8979812863
+    "creatorId": 8979812863,
+    "localeId": "GB"
 }
 ```
 ---

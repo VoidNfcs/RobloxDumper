@@ -118,7 +118,8 @@ namespace DumperConfig {
 	inline uintptr_t placeId = 0;
 	inline uintptr_t gameId = 0;
 	inline uintptr_t creatorId = 0;
-
+	inline string localeId = "GB";
+	
 	inline bool load(const std::string& configPath = "config.json") {
 		std::string resolvedPath = configPath;
 		if (!std::filesystem::exists(resolvedPath) && std::filesystem::exists("../" + configPath)) {
@@ -144,7 +145,8 @@ namespace DumperConfig {
 			if (config.contains("placeId")) placeId = config["placeId"].get<uintptr_t>();
 			if (config.contains("gameId")) gameId = config["gameId"].get<uintptr_t>();
 			if (config.contains("creatorId")) creatorId = config["creatorId"].get<uintptr_t>();
-
+			if (config.contains("localeId")) localeId = config["localeId"].get<string>();
+			
 			return true;
 		} catch (const std::exception& e) {
 			Logger::Log(Logger::Level::Error, std::string("Error parsing ") + resolvedPath + ": " + e.what());

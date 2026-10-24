@@ -160,7 +160,7 @@ void Dump::Players() {
 		"LocaleId",
 		"Player",
 		{ localPlayer },
-		{ "GB" }
+		{ DumperConfig::localeId }
 	));
 
 	uintptr_t accountAgeFolder = Roblox::FindFirstChild(workspace, "AccountAge");

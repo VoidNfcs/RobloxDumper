@@ -132,11 +132,11 @@ void Dump::Parts() {
     uintptr_t testPart5 = Roblox::FindFirstChild(workspace, "Anchored");
     uintptr_t testPart5Prim = Mem::Read<uintptr_t>(testPart5 + primitiveOffset);
 
-    Helper::DoBasicScan(BasicScanConfig<int>(
+    Helper::DoBasicScan(BasicScanConfig<uint16_t>(
         "Material",
         "Primitive",
-        { testPart1Prim, testPart2Prim, testPart3Prim, testPart4Prim },
-        { 2, 2, 2, 4 }
+        { testPart2Prim},
+        { 1088 }
     ));
 
     Helper::DoBasicScan(BasicScanConfig<int>(
