@@ -275,14 +275,14 @@ void Dump::Parts() {
 
     Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
         "Part0",
-        "Weld",
+        "JointInstance",
         { weld },
         { weldPart1 }
     ));
 
     Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
         "Part1",
-        "Weld",
+        "JointInstance",
         { weld },
         { weldPart2 }
     ));

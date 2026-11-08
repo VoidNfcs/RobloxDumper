@@ -92,6 +92,25 @@ struct CFrame {
           r10(inR10), r11(inR11), r12(inR12),
           r20(inR20), r21(inR21), r22(inR22),
           x(inX), y(inY), z(inZ) {}
+
+    bool operator==(const CFrame& other) const {
+        return FloatEqual(r00, other.r00) &&
+               FloatEqual(r01, other.r01) &&
+               FloatEqual(r02, other.r02) &&
+               FloatEqual(r10, other.r10) &&
+               FloatEqual(r11, other.r11) &&
+               FloatEqual(r12, other.r12) &&
+               FloatEqual(r20, other.r20) &&
+               FloatEqual(r21, other.r21) &&
+               FloatEqual(r22, other.r22) &&
+               FloatEqual(x, other.x) &&
+               FloatEqual(y, other.y) &&
+               FloatEqual(z, other.z);
+    }
+
+    bool operator!=(const CFrame& other) const {
+        return !(*this == other);
+    }
 };
 
 struct Matrix3x3 final {

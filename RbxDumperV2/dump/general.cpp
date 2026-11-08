@@ -215,4 +215,12 @@ foundname:
         { boxHandleAdornment },
         { posPart }
     ));
+
+    uintptr_t lineHandleAdornment = Roblox::FindFirstChild(workspace, "LineHandleAdornment");
+    Helper::DoBasicScan(BasicScanConfig<CFrame>(
+        "CFrame",
+        "HandleAdornment",
+        { lineHandleAdornment },
+        { CFrame(0.987480283, -0.0185016468, 0.156653807, 0.0284607131, 0.997696877, -0.061571151, -0.155153841, 0.0652587786, 0.985732555, 2.42000008, 8.92000008, 0.523000002) }
+    ));
 }
