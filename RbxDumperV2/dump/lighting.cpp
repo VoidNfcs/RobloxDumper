@@ -107,7 +107,7 @@ void Dump::Lighting() {
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<Color3>(
-		"ColorShift_Top",
+		"ColorShift_Bottom",
 		"Lighting",
 		{ lighting },
 		{ Color3{ 0.121569f, 0.705882f, 0.207843f } },
@@ -119,7 +119,7 @@ void Dump::Lighting() {
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<Color3>(
-		"ColorShift_Bottom",
+		"ColorShift_Top",
 		"Lighting",
 		{ lighting },
 		{ Color3{ 0.070588f, 0.062745f, 0.027451f } },
