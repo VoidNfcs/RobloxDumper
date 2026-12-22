@@ -14,7 +14,7 @@ unordered_map<string, pair<size_t, string>> typeMap = {
 	{"ViewMatrix_t", {sizeof(ViewMatrix_t), "ViewMatrix_t"}},
 };
 
-namespace RbxDumper
+namespace Voidnfc
 {
 	string Offset::ToString() const {
 		stringstream stream;
@@ -100,18 +100,15 @@ namespace RbxDumper
 		case HPP: {
 			out << "#pragma once" << endl;
 			out << "/* =============================================================" << endl;
-			out << "/*                       theo's offsets                         " << endl;
-			out << "/*                  https://offsets.imtheo.lol                  " << endl;
+			out << "/*                  voidnfc Roblox Dumper                       " << endl;
+			out << "/*                    https://github.com/voidnfc                " << endl;
 			out << "/* -------------------------------------------------------------" << endl;
-			out << "/*  Dumped With     : RbxDumperV2                               " << endl;
-			out << "/*  Source code     : https://git.imtheo.lol/theo/RbxDumperV2   " << endl;
+			out << "/*  Dumped With     : voidnfc Roblox Dumper                     " << endl;
+			out << "/*  Source code     : https://github.com/voidnfc                " << endl;
 			out << "/*  Roblox Version  : " << Globals::clientVersion << endl;
 			out << "/*  Dumper Version  : " << Globals::dumperVersion << endl;
 			out << "/*  Dumped At       : " << timestamp.str() << " (GMT)" << endl;
 			out << "/*  Total Offsets   : " << offsets.size() << endl;
-			out << "/* -------------------------------------------------------------" << endl;
-			out << "/*  Join the discord!                                           " << endl;
-			out << "/*  https://offsets.imtheo.lol/discord                          " << endl;
 			out << "/* =============================================================" << endl;
 			out << "*/" << endl << endl;
 
@@ -146,18 +143,15 @@ namespace RbxDumper
 		case STRUCTHPP: {
 			out << "#pragma once" << endl;
 			out << "/* =============================================================" << endl;
-			out << "/*                       theo's offsets                         " << endl;
-			out << "/*                  https://offsets.imtheo.lol                  " << endl;
+			out << "/*                  voidnfc Roblox Dumper                       " << endl;
+			out << "/*                    https://github.com/voidnfc                " << endl;
 			out << "/* -------------------------------------------------------------" << endl;
-			out << "/*  Dumped With     : RbxDumperV2                               " << endl;
-			out << "/*  Source code     : https://git.imtheo.lol/theo/RbxDumperV2   " << endl;
+			out << "/*  Dumped With     : voidnfc Roblox Dumper                     " << endl;
+			out << "/*  Source code     : https://github.com/voidnfc                " << endl;
 			out << "/*  Roblox Version  : " << Globals::clientVersion << endl;
 			out << "/*  Dumper Version  : " << Globals::dumperVersion << endl;
 			out << "/*  Dumped At       : " << timestamp.str() << " (GMT)" << endl;
 			out << "/*  Total Offsets   : " << offsets.size() << endl;
-			out << "/* -------------------------------------------------------------" << endl;
-			out << "/*  Join the discord!                                           " << endl;
-			out << "/*  https://offsets.imtheo.lol/discord                          " << endl;
 			out << "/* =============================================================" << endl;
 			out << "*/" << endl << endl;
 
@@ -206,18 +200,15 @@ namespace RbxDumper
 		}
 		case CS: {
 			out << "/* =============================================================" << endl;
-			out << "/*                       theo's offsets                         " << endl;
-			out << "/*                  https://offsets.imtheo.lol                  " << endl;
+			out << "/*                  voidnfc Roblox Dumper                       " << endl;
+			out << "/*                    https://github.com/voidnfc                " << endl;
 			out << "/* -------------------------------------------------------------" << endl;
-			out << "/*  Dumped With     : RbxDumperV2                               " << endl;
-			out << "/*  Source code     : https://git.imtheo.lol/theo/RbxDumperV2   " << endl;
+			out << "/*  Dumped With     : voidnfc Roblox Dumper                     " << endl;
+			out << "/*  Source code     : https://github.com/voidnfc                " << endl;
 			out << "/*  Roblox Version  : " << Globals::clientVersion << endl;
 			out << "/*  Dumper Version  : " << Globals::dumperVersion << endl;
 			out << "/*  Dumped At       : " << timestamp.str() << " (GMT)" << endl;
 			out << "/*  Total Offsets   : " << offsets.size() << endl;
-			out << "/* -------------------------------------------------------------" << endl;
-			out << "/*  Join the discord!                                           " << endl;
-			out << "/*  https://offsets.imtheo.lol/discord                          " << endl;
 			out << "/* =============================================================" << endl;
 			out << "*/" << endl << endl;
 
@@ -265,13 +256,12 @@ namespace RbxDumper
 			}
 
 			json orderedRoot;
-			orderedRoot["Source"] = "https://offsets.imtheo.lol";
+			orderedRoot["Source"] = "https://github.com/voidnfc";
 			orderedRoot["Roblox Version"] = Globals::clientVersion;
 			orderedRoot["Dumper Version"] = Globals::dumperVersion;
-			orderedRoot["Dumped With"] = "RbxDumperV2";
+			orderedRoot["Dumped With"] = "voidnfc Roblox Dumper";
 			orderedRoot["Dumped At"] = timestamp.str();
-			orderedRoot["Source Code"] = "https://git.imtheo.lol/theo/RbxDumperV2";
-			orderedRoot["Discord"] = "https://offsets.imtheo.lol/discord";
+			orderedRoot["Source Code"] = "https://github.com/voidnfc";
 			orderedRoot["Total Offsets"] = offsets.size();
 			orderedRoot[namespaceName] = offsetsJson;
 
@@ -286,13 +276,12 @@ namespace RbxDumper
 			}
 
 			json orderedRoot;
-			orderedRoot["Source"] = "https://offsets.imtheo.lol";
+			orderedRoot["Source"] = "https://github.com/voidnfc";
 			orderedRoot["Roblox Version"] = Globals::clientVersion;
 			orderedRoot["Dumper Version"] = Globals::dumperVersion;
-			orderedRoot["Dumped With"] = "RbxDumperV2";
+			orderedRoot["Dumped With"] = "voidnfc Roblox Dumper";
 			orderedRoot["Dumped At"] = timestamp.str();
-			orderedRoot["Source Code"] = "https://git.imtheo.lol/theo/RbxDumperV2";
-			orderedRoot["Discord"] = "https://offsets.imtheo.lol/discord";
+			orderedRoot["Source Code"] = "https://github.com/voidnfc";
 			orderedRoot["Types"] = offsetsJson;
 
 			out << orderedRoot.dump(4);

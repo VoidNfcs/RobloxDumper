@@ -1,28 +1,20 @@
 #include "../globals.h"
 
-static Vector2 scaleFromBaseResolution(const Vector2& value, const Vector2& base)
-{
-	return {
-		value.x * (Globals::windowResolution.x / base.x),
-		value.y * (Globals::windowResolution.y / base.y)
-	};
-}
-
 void Dump::UI() {
 	uintptr_t players = Roblox::FindFirstChild(Globals::dataModel, "Players");
-	uintptr_t localPlayer = Roblox::GetChildren(players)[0];
+	uintptr_t localPlayer = Roblox::GetFirstChild(players);
 	uintptr_t playerGui = Roblox::FindFirstChild(localPlayer, "PlayerGui");
 
-	uintptr_t freecam = Roblox::FindFirstChild(playerGui, "Freecam");
 	uintptr_t enabledUi = Roblox::FindFirstChild(playerGui, "Enabled");
 	uintptr_t disabledUi = Roblox::FindFirstChild(playerGui, "NotEnabled");
 
 	Helper::DoBasicScan(BasicScanConfig<bool>(
 		"ScreenGui_Enabled",
 		"GuiObject",
-		{ freecam, enabledUi, disabledUi },
-		{ true, true, false },
-		0x300
+		{ enabledUi, disabledUi },
+		{ true, false },
+		0x200,
+		0x400
 	));
 
 	uintptr_t testFrame1 = Roblox::FindFirstChild(enabledUi, "Frame");
@@ -51,6 +43,7 @@ void Dump::UI() {
 		"GuiObject",
 		{ visibleFrame, testFrame1, invisibleFrame },
 		{ true, true, false },
+		0x0,
 		0x400
 	));
 
@@ -64,19 +57,25 @@ void Dump::UI() {
 	));
 
 	uintptr_t textLabel = Roblox::FindFirstChild(enabledUi, "TextLabel");
+	uintptr_t textBox = Roblox::FindFirstChild(enabledUi, "TextBox");
 
 	Helper::DoBasicScan(BasicScanConfig<string>(
 		"Text",
 		"GuiObject",
 		{ textLabel },
-		{ "RbxDumper" }
+		{ "<b>RbxDumper</b>" },
+		0xaa8,
+		0x1000,
+		0x8
 	));
 
-	Helper::DoBasicScan(BasicScanConfig<string>(
+	Helper::DoBasicScan(BasicScanConfig<bool>(
 		"RichText",
 		"GuiObject",
-		{ textLabel },
-		{ "<b>RbxDumper</b>" }
+		{ textLabel, textBox },
+		{ true, false },
+		0xb25,
+		0xb26
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<Color3>(
@@ -133,7 +132,12 @@ void Dump::UI() {
 		"BackgroundTransparency",
 		"GuiObject",
 		{ testFrame1 },
-		{ 0.752f }
+		{ 0.752f },
+		0x0,
+		0x1000,
+		0x4,
+		false,
+		0.0001f
 	));
 
 	uintptr_t rotationOff = Helper::DoBasicScan(BasicScanConfig<float>(
@@ -148,56 +152,70 @@ void Dump::UI() {
 		0.01f
 	)).value;
 
-	Helper::DoBasicScan(BasicScanConfig<float>(
+	Helper::DoBasicScan(BasicScanConfig<Vector2>(
 		"AbsoluteSize",
 		"GuiBase2D",
 		{ testFrame1 },
-		{ scaleFromBaseResolution(Vector2(931.360f, 315.642f), Vector2(1920, 1080)).x },
+		{ Vector2(446.4f, 214.151f) },
 		0x0,
 		0x1000,
-		0x1,
-		false,
-		10.f
+		0x4
 	));
 
-	Helper::DoBasicScan(BasicScanConfig<float>(
+	Helper::DoBasicScan(BasicScanConfig<Vector2>(
 		"AbsolutePosition",
 		"GuiBase2D",
 		{ testFrame1 },
-		{ scaleFromBaseResolution(Vector2(303.480f, 269.684f), Vector2(1920, 1080)).x },
+		{ Vector2(142.2f, 211.002f) },
 		0x0,
 		0x1000,
-		0x1,
-		false,
-		10.f
+		0x4
 	));
 
 	Globals::offsets.add("AbsoluteRotation", "GuiBase2D", rotationOff, "float");
 
-	uintptr_t textBox = Roblox::FindFirstChild(enabledUi, "TextBox");
 	uintptr_t uis = Roblox::FindFirstChild(Globals::dataModel, "UserInputService");
 
 	bool found = false;
-	for (int i = 0x200; i < 0x400; i++)
-	{
-		uintptr_t wis = Mem::Read<uintptr_t>(uis + i);
-		for (int j = 0x20; j < 0x50; j++)
+	if (Mem::IsValid(uis) && textBox) {
+		for (uintptr_t i = 0x40; i < 0x500 && !found; i += sizeof(uintptr_t))
 		{
-			uintptr_t focused = Mem::Read<uintptr_t>(wis + j);
-			if (focused == textBox)
+			uintptr_t wis = Mem::Read<uintptr_t>(uis + i);
+			if (!Mem::IsValid(wis)) continue;
+
+			for (uintptr_t j = 0x20; j < 0x60; j += sizeof(uintptr_t))
 			{
-				Globals::offsets.add("WindowInputState", "UserInputService", i, "unsigned __int64");
-				Globals::offsets.add("CurrentTextBox", "WindowInputState", j, "unsigned __int64");
-				found = true;
-				break;
+				uintptr_t focused = Mem::Read<uintptr_t>(wis + j);
+				if (focused == textBox)
+				{
+					Globals::offsets.add("WindowInputState", "UserInputService", i, "unsigned __int64");
+					Globals::offsets.add("CurrentTextBox", "WindowInputState", j, "unsigned __int64");
+					found = true;
+					break;
+				}
 			}
 		}
-
-		if (found) break;
 	}
 
-	uintptr_t currentText = Globals::offsets.get("CurrentTextBox").value;
-	Globals::offsets.add("CapsLock", "WindowInputState", currentText - 0x8, "bool");
+	if (!found)
+	{
+		Logger::Log(Logger::Level::Warning, "Failed to locate UserInputService::WindowInputState / CurrentTextBox.");
+		Globals::offsets.add("WindowInputState", "UserInputService", 0, "unsigned __int64");
+		Globals::offsets.add("CurrentTextBox", "WindowInputState", 0, "unsigned __int64");
+		Globals::offsets.add("CapsLock", "WindowInputState", 0, "bool");
+	}
+	else
+	{
+		uintptr_t currentText = Globals::offsets.get("CurrentTextBox", "WindowInputState").value;
+		if (currentText >= 0x8)
+		{
+			Globals::offsets.add("CapsLock", "WindowInputState", currentText - 0x8, "bool");
+		}
+		else
+		{
+			Globals::offsets.add("CapsLock", "WindowInputState", 0, "bool");
+		}
+	}
 
 	uintptr_t workspace = Roblox::FindFirstChild(Globals::dataModel, "Workspace");
 	uintptr_t decal = Roblox::FindFirstChild(workspace, "Decal");

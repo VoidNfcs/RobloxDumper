@@ -1,6 +1,6 @@
 #pragma once
 
-namespace RbxDumper
+namespace Voidnfc
 {
 	class Offset
 	{

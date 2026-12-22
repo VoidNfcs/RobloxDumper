@@ -1,8 +1,25 @@
 #include "../globals.h"
 
 namespace Helper {
-    RbxDumper::Offset DoRTTIScan(RTTIScanConfig config)
+    Voidnfc::Offset DoRTTIScan(RTTIScanConfig config)
     {
+        const string label = config.catagory + "::" + config.name;
+        auto skip = [&](const string& reason) -> Voidnfc::Offset {
+            Logger::Log(Logger::Level::Warning, "Skipping RTTI scan " + label + ": " + reason);
+            Voidnfc::Offset offset(config.name, config.catagory, 0, config.type);
+            Globals::offsets.add(offset);
+            return offset;
+        };
+
+        if (config.step == 0) config.step = 1;
+        if (config.end <= config.start || config.start > 0x10000) return skip("invalid scan range");
+        if (config.end > 0x10000) config.end = 0x10000;
+        if (config.targetInstances.empty() || config.expectedValues.empty()) return skip("no target or expected value");
+        if (config.expectedValues.size() < config.targetInstances.size()) return skip("expected values missing");
+        for (uintptr_t target : config.targetInstances) {
+            if (!IsReadableInstance(target)) return skip("target instance missing or invalid");
+        }
+
         for (uintptr_t i = config.start; i < config.end; i += config.step) {
             bool allMatch = true;
 
@@ -10,7 +27,7 @@ namespace Helper {
                 uintptr_t addressToCheck = config.targetInstances[j] + i;
 
                 uintptr_t val = Mem::Read<uintptr_t>(addressToCheck);
-				string valueAtAddress = rtti::get(val);
+                string valueAtAddress = rtti::get(val);
 
                 if (valueAtAddress != config.expectedValues[j]) {
                     allMatch = false;
@@ -19,15 +36,15 @@ namespace Helper {
             }
 
             if (allMatch) {
-                RbxDumper::Offset offset(config.name, config.catagory, i, config.type);
+                Voidnfc::Offset offset(config.name, config.catagory, i, config.type);
                 Globals::offsets.add(offset);
                 return offset;
             }
         }
 
-        Logger::Log(Logger::Level::Warning, "No offset found for " + config.name + "::" + config.catagory);
+        Logger::Log(Logger::Level::Warning, "No offset found for " + label);
 
-        RbxDumper::Offset offset(config.name, config.catagory, 0, config.type);
+        Voidnfc::Offset offset(config.name, config.catagory, 0, config.type);
         Globals::offsets.add(offset);
         return offset;
     }

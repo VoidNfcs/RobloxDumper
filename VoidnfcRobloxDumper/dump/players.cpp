@@ -7,16 +7,23 @@ bool isInRange(double value, double min, double max) {
 vector<string> splitString2(const string& input, char delimiter) {
 	vector<string> result;
 	string current;
+	auto flush = [&]() {
+		const size_t begin = current.find_first_not_of(" \t\r\n");
+		const size_t end = current.find_last_not_of(" \t\r\n");
+		if (begin != string::npos && end != string::npos && end >= begin) {
+			result.push_back(current.substr(begin, end - begin + 1));
+		}
+		current.clear();
+	};
 	for (char c : input) {
 		if (c == delimiter) {
-			if (!current.empty()) result.push_back(current);
-			current.clear();
+			flush();
 		}
 		else {
 			current += c;
 		}
 	}
-	if (!current.empty()) result.push_back(current);
+	flush();
 	return result;
 }
 
@@ -76,8 +83,12 @@ namespace Structs
 }
 
 void Dump::Players() {
+	auto addZero = [](const string& name, const string& category, const string& type) {
+		Globals::offsets.add(name, category, 0, type);
+	};
+
 	uintptr_t players = Roblox::FindFirstChild(Globals::dataModel, "Players");
-	uintptr_t localPlayer = Roblox::GetChildren(players)[0];
+	uintptr_t localPlayer = Roblox::GetFirstChild(players);
 
 	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
 		"LocalPlayer",
@@ -88,26 +99,49 @@ void Dump::Players() {
 
 	uintptr_t workspace = Roblox::FindFirstChild(Globals::dataModel, "Workspace");
 
-    uintptr_t userIdFolder = Roblox::FindFirstChild(workspace, "UserID");
-	uintptr_t userId = std::stoull(Roblox::GetName(Roblox::GetChildren(userIdFolder)[0]));
+	// ---------------------------------------------------------------------
+	// UserId
+	// ---------------------------------------------------------------------
+	uintptr_t userIdFolder = Roblox::FindFirstChild(workspace, "UserID");
+	uintptr_t userIdPart = Roblox::GetFirstChild(userIdFolder);
+	uintptr_t userId = 0;
+	const bool hasUserId = userIdPart &&
+		Helper::TryParseUInt64(Roblox::GetName(userIdPart), userId) &&
+		userId != 0;
 
-	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
-		"UserId",
-		"Player",
-		{ localPlayer },
-		{ userId }
-	));
+	if (hasUserId) {
+		Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
+			"UserId",
+			"Player",
+			{ localPlayer },
+			{ userId }
+		));
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "UserID folder/part missing or non-numeric; skipping Player::UserId scan.");
+		addZero("UserId", "Player", "unsigned __int64");
+	}
 
+	// ---------------------------------------------------------------------
+	// DisplayName
+	// ---------------------------------------------------------------------
 	uintptr_t displayNameFolder = Roblox::FindFirstChild(workspace, "DisplayName");
-	std::string displayName = Roblox::GetName(Roblox::GetChildren(displayNameFolder)[0]);
+	uintptr_t displayNamePart = Roblox::GetFirstChild(displayNameFolder);
+	std::string displayName = displayNamePart ? Roblox::GetName(displayNamePart) : "";
 
-	Helper::DoBasicScan(BasicScanConfig<string>(
-		"DisplayName",
-		"Player",
-		{ localPlayer },
-		{ displayName },
-		0x100
-	));
+	if (!displayName.empty() && displayName != "invalid_str") {
+		Helper::DoBasicScan(BasicScanConfig<string>(
+			"DisplayName",
+			"Player",
+			{ localPlayer },
+			{ displayName },
+			0x100
+		));
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "DisplayName folder/part missing; skipping Player::DisplayName scan.");
+		addZero("DisplayName", "Player", "string");
+	}
 
 	Helper::DoBasicScan(BasicScanConfig<float>(
 		"HealthDisplayDistance",
@@ -123,7 +157,13 @@ void Dump::Players() {
 		{ 342.853f }
 	));
 
-	uintptr_t character = Roblox::FindFirstChild(workspace, Roblox::GetName(localPlayer));
+	uintptr_t character = 0;
+	if (workspace && localPlayer) {
+		const string localPlayerName = Roblox::GetName(localPlayer);
+		if (!localPlayerName.empty() && localPlayerName != "invalid_str") {
+			character = Roblox::FindFirstChild(workspace, localPlayerName);
+		}
+	}
 
 	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
 		"ModelInstance",
@@ -163,16 +203,27 @@ void Dump::Players() {
 		{ DumperConfig::localeId }
 	));
 
+	// ---------------------------------------------------------------------
+	// AccountAge
+	// ---------------------------------------------------------------------
 	uintptr_t accountAgeFolder = Roblox::FindFirstChild(workspace, "AccountAge");
-	uintptr_t accountAgePart = Roblox::GetChildren(accountAgeFolder)[0];
-	int accountAge = stoi(Roblox::GetName(accountAgePart));
+	uintptr_t accountAgePart = Roblox::GetFirstChild(accountAgeFolder);
+	int accountAge = 0;
+	const bool hasAccountAge = accountAgePart &&
+		Helper::TryParseInt(Roblox::GetName(accountAgePart), accountAge);
 
-	Helper::DoBasicScan(BasicScanConfig<int>(
-		"AccountAge",
-		"Player",
-		{ localPlayer },
-		{ accountAge }
-	));
+	if (hasAccountAge) {
+		Helper::DoBasicScan(BasicScanConfig<int>(
+			"AccountAge",
+			"Player",
+			{ localPlayer },
+			{ accountAge }
+		));
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "AccountAge folder/part missing or non-numeric; skipping Player::AccountAge scan.");
+		addZero("AccountAge", "Player", "int");
+	}
 
 	uintptr_t currentCamera = Roblox::FindFirstChild(workspace, "Camera");
 	uintptr_t humanoid = Roblox::FindFirstChild(character, "Humanoid");
@@ -191,20 +242,26 @@ void Dump::Players() {
 		{ 88.817f }
 	));
 
-	RbxDumper::Offset walkspeedOffset = Helper::DoBasicScan(BasicScanConfig<float>(
+	Voidnfc::Offset walkspeedOffset = Helper::DoBasicScan(BasicScanConfig<float>(
 		"Walkspeed",
 		"Humanoid",
 		{ humanoid },
 		{ 18.827f }
 	));
 
-	Helper::DoBasicScan(BasicScanConfig<float>(
-		"WalkspeedCheck",
-		"Humanoid",
-		{ humanoid },
-		{ 18.827f },
-		walkspeedOffset.value + 1
-	));
+	if (walkspeedOffset.value && walkspeedOffset.value + 1 < 0x1000) {
+		Helper::DoBasicScan(BasicScanConfig<float>(
+			"WalkspeedCheck",
+			"Humanoid",
+			{ humanoid },
+			{ 18.827f },
+			walkspeedOffset.value + 1
+		));
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "Walkspeed missing; skipping Humanoid::WalkspeedCheck scan.");
+		addZero("WalkspeedCheck", "Humanoid", "float");
+	}
 
 	Helper::DoBasicScan(BasicScanConfig<float>(
 		"JumpPower",
@@ -224,7 +281,7 @@ void Dump::Players() {
 		"HipHeight",
 		"Humanoid",
 		{ humanoid },
-		{ 1.998f },
+		{ 1.88f },
 		0x100
 	));
 
@@ -343,8 +400,10 @@ void Dump::Players() {
 	Helper::DoBasicScan(BasicScanConfig<bool>(
 		"Sit",
 		"Humanoid",
-		{ rHumanoid4, rHumanoid5, rHumanoid6, rHumanoid7 },
-		{ false, true, false, true }
+		{ humanoid, humanoidNoob, sittingNpcHumanoid },
+		{ false, false, true },
+		0x1d7,
+		0x400
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<bool>(
@@ -396,44 +455,52 @@ void Dump::Players() {
 		{ true, false, false, true }
 	));
 
-	RbxDumper::Offset autoRotateOffset = Helper::DoBasicScan(BasicScanConfig<bool>(
+	Voidnfc::Offset autoRotateOffset = Helper::DoBasicScan(BasicScanConfig<bool>(
 		"AutoRotate",
 		"Humanoid",
 		{ humanoid, rHumanoid, rigHumanoid, rHumanoid2 },
 		{ true, false, false, true }
 	));
 
-	Helper::DoBasicScan(BasicScanConfig<bool>(
-		"IsWalking",
-		"Humanoid",
-		{ humanoid, rHumanoid, rigHumanoid, rHumanoid2, rHumanoid3, rHumanoid4 },
-		{ false, true, false, true, false, true },
-		autoRotateOffset.value + 1
-	));
+	if (autoRotateOffset.value && autoRotateOffset.value + 1 < 0x1000) {
+		Helper::DoBasicScan(BasicScanConfig<bool>(
+			"IsWalking",
+			"Humanoid",
+			{ humanoid, rHumanoid, rigHumanoid, rHumanoid2, rHumanoid3, rHumanoid4 },
+			{ false, true, false, true, false, true },
+			autoRotateOffset.value + 1
+		));
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "AutoRotate missing; skipping Humanoid::IsWalking scan.");
+		addZero("IsWalking", "Humanoid", "bool");
+	}
 
 	Helper::DoBasicScan(BasicScanConfig<Vector3>(
 		"MoveToPoint",
 		"Humanoid",
 		{ rHumanoid2 },
-		{ Vector3(8282.f, 222.243f, 3.232f)}
+		{ Vector3(8282.f, 222.243f, 3.232f) }
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
 		"MoveToPart",
 		"Humanoid",
 		{ rHumanoid4 },
-		{ Roblox::FindFirstChild(workspace, "Position") }
+		{ workspace ? Roblox::FindFirstChild(workspace, "Position") : 0 }
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<double>(
 		"WalkTimer",
 		"Humanoid",
 		{ rHumanoid4 },
-		{ 8.f },
-		0x3f0
+		{ 8.0 },
+		0x3e0,
+		0x1000,
+		0x8
 	));
 
-	RbxDumper::Offset humanoidState = Helper::DoRTTIScan(RTTIScanConfig(
+	Voidnfc::Offset humanoidState = Helper::DoRTTIScan(RTTIScanConfig(
 		"HumanoidState",
 		"Humanoid",
 		{ humanoid },
@@ -441,12 +508,21 @@ void Dump::Players() {
 		"int"
 	));
 
-	Helper::DoBasicScan(BasicScanConfig<int>(
-		"HumanoidStateID",
-		"Humanoid",
-		{ Mem::Read<uintptr_t>(humanoid + humanoidState.value) },
-		{ 8 }
-	));
+	const uintptr_t humanoidStateObj = (humanoidState.value && humanoid)
+		? Mem::Read<uintptr_t>(humanoid + humanoidState.value)
+		: 0;
+	if (Mem::IsValid(humanoidStateObj)) {
+		Helper::DoBasicScan(BasicScanConfig<int>(
+			"HumanoidStateID",
+			"Humanoid",
+			{ humanoidStateObj },
+			{ 8 }
+		));
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "HumanoidState invalid; skipping Humanoid::HumanoidStateID scan.");
+		addZero("HumanoidStateID", "Humanoid", "int");
+	}
 
 	Helper::DoBasicScan(BasicScanConfig<int>(
 		"FloorMaterial",
@@ -499,32 +575,76 @@ void Dump::Players() {
 		{ 2.992f }
 	));
 
-	uintptr_t mouseHit = Roblox::GetChildren(Roblox::FindFirstChild(workspace, "MouseHit"))[0];
-	vector<string> parts = splitString2(Roblox::GetName(mouseHit), ',');
-	Vector3 mouseHitPos = Vector3(stof(parts[0]), stof(parts[1]), stof(parts[2]));
+	// ---------------------------------------------------------------------
+	// TargetPoint from MouseHit folder
+	// ---------------------------------------------------------------------
+	uintptr_t mouseHitFolder = Roblox::FindFirstChild(workspace, "MouseHit");
+	uintptr_t mouseHit = Roblox::GetFirstChild(mouseHitFolder);
+	Vector3 mouseHitPos;
+	bool hasMouseHit = false;
+	if (mouseHit) {
+		const vector<string> parts = splitString2(Roblox::GetName(mouseHit), ',');
+		float x = 0.0f, y = 0.0f, z = 0.0f;
+		if (parts.size() == 3 &&
+			Helper::TryParseFloat(parts[0], x) &&
+			Helper::TryParseFloat(parts[1], y) &&
+			Helper::TryParseFloat(parts[2], z)) {
+			mouseHitPos = Vector3(x, y, z);
+			hasMouseHit = std::isfinite(mouseHitPos.x) && std::isfinite(mouseHitPos.y) && std::isfinite(mouseHitPos.z);
+		}
+	}
 
-	Helper::DoBasicScan(BasicScanConfig<Vector3>(
-		"TargetPoint",
-		"Humanoid",
-		{ humanoid },
-		{ mouseHitPos }
-	));
+	if (humanoid && hasMouseHit) {
+		Helper::DoBasicScan(BasicScanConfig<Vector3>(
+			"TargetPoint",
+			"Humanoid",
+			{ humanoid },
+			{ mouseHitPos }
+		));
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "MouseHit folder/part missing or non-numeric; skipping Humanoid::TargetPoint scan.");
+		addZero("TargetPoint", "Humanoid", "Vector3");
+	}
 
+	// ---------------------------------------------------------------------
+	// StatsItem::Value (Ping)
+	// ---------------------------------------------------------------------
 	uintptr_t stats = Roblox::FindFirstChild(Globals::dataModel, "Stats");
 	uintptr_t stats2 = Roblox::FindFirstChild(stats, "PerformanceStats");
 	uintptr_t pingBase = Roblox::FindFirstChild(stats2, "Ping");
 
-	uintptr_t pingOffset = 0x50;
-	while (true) {
-		double ping = Mem::Read<double>(pingBase + pingOffset);
-		if (isInRange(ping, 30.f, 60.f)) {
-			break;
+	uintptr_t pingOffset = 0;
+	if (Mem::IsValid(pingBase)) {
+		auto isPlausiblePing = [](double value) {
+			return std::isfinite(value) && value >= 0.0 && value < 100000.0;
+		};
+
+		if (isPlausiblePing(Mem::Read<double>(pingBase + 0x98))) {
+			pingOffset = 0x98;
 		}
-
-		pingOffset++;
+		else {
+			for (uintptr_t offset = 0x20; offset < 0x400; offset += sizeof(double)) {
+				const double ping = Mem::Read<double>(pingBase + offset);
+				if (isPlausiblePing(ping) && isInRange(ping, 30.0, 60.0)) {
+					pingOffset = offset;
+					break;
+				}
+			}
+		}
 	}
-	Globals::offsets.add("Value", "StatsItem", pingOffset, "double");
 
+	if (pingOffset) {
+		Globals::offsets.add("Value", "StatsItem", pingOffset, "double");
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "Failed to locate StatsItem::Value (Ping).");
+		addZero("Value", "StatsItem", "double");
+	}
+
+	// ---------------------------------------------------------------------
+	// Backpack / Tools
+	// ---------------------------------------------------------------------
 	uintptr_t backpack = Roblox::FindFirstChild(localPlayer, "Backpack");
 
 	uintptr_t tool = Roblox::FindFirstChild(backpack, "Tool");

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(RbxDumperV2 LANGUAGES CXX)
+project(VoidnfcRobloxDumper LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,4 +34,4 @@ set(ZYDIS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(Zydis)
 
-add_subdirectory(RbxDumperV2)
+add_subdirectory(VoidnfcRobloxDumper)

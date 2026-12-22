@@ -49,7 +49,13 @@ void Dump::Animation() {
 		{ animationTrack },
 		{ 6.218f }
 	)).value;
-	Globals::offsets.add("TimePosition", "AnimationTrack", speedOff + 4, "float");
+	if (speedOff && speedOff + 4 < 0x1000) {
+		Globals::offsets.add("TimePosition", "AnimationTrack", speedOff + 4, "float");
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "Speed missing; skipping AnimationTrack::TimePosition.");
+		Globals::offsets.add("TimePosition", "AnimationTrack", 0, "float");
+	}
 
 	Helper::DoBasicScan(BasicScanConfig<bool>(
 		"Looped",
@@ -66,24 +72,32 @@ void Dump::Animation() {
 		0x200
 	));
 
-	for (int i = 0x600; i < 0x1000; i++) {
-		uintptr_t head = Mem::Read<uintptr_t>(animator + i);
-		uintptr_t node = Mem::Read<uintptr_t>(head);
+	bool foundActiveAnimations = false;
+	if (Mem::IsValid(animator)) {
+		for (uintptr_t i = 0x600; i < 0x1000 && !foundActiveAnimations; i++) {
+			const uintptr_t head = Mem::Read<uintptr_t>(animator + i);
+			if (!Mem::IsValid(head)) continue;
 
-		size_t guard = 0;
-		bool found = false;
+			uintptr_t node = Mem::Read<uintptr_t>(head);
+			size_t guard = 0;
 
-		while (node && node != head && guard++ < 4096) {
-			uintptr_t track = Mem::Read<uintptr_t>(node + 0x10);
-			if (Mem::IsValid(track) && Roblox::GetName(track) == "Animation") {
-				found = true;
-				Globals::offsets.add("ActiveAnimations", "Animator", i, "unsigned __int64");
-				break;
+			while (node && node != head && guard++ < 4096) {
+				const uintptr_t track = Mem::Read<uintptr_t>(node + 0x10);
+				if (Mem::IsValid(track) && Roblox::GetName(track) == "Animation") {
+					Globals::offsets.add("ActiveAnimations", "Animator", i, "unsigned __int64");
+					foundActiveAnimations = true;
+					break;
+				}
+
+				const uintptr_t next = Mem::Read<uintptr_t>(node);
+				if (!Mem::IsValid(next) || next == node) break;
+				node = next;
 			}
-
-			node = Mem::Read<uintptr_t>(node);
 		}
+	}
 
-		if (found) break;
+	if (!foundActiveAnimations) {
+		Logger::Log(Logger::Level::Warning, "Failed to locate Animator::ActiveAnimations.");
+		Globals::offsets.add("ActiveAnimations", "Animator", 0, "unsigned __int64");
 	}
 }

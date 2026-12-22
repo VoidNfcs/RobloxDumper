@@ -1,4 +1,4 @@
-set(PROJECT_NAME RbxDumperV2)
+set(PROJECT_NAME VoidnfcRobloxDumper)
 
 set(Header_Files
         classes/helper.h

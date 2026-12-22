@@ -164,58 +164,95 @@ void Dump::Lighting() {
 			abs(col.g - 0.75f) <= 0.01f &&
 			abs(col.b - 0.75f) <= 0.01f && i >= 0x120) {
 			Globals::offsets.add("LightColor", "Lighting", i, "Color3");
+			break;
 		}
+	}
+	bool foundLightColor = Globals::offsets.get("LightColor", "Lighting").value != 0;
+	if (!foundLightColor) {
+		Logger::Log(Logger::Level::Warning, "Failed to locate Lighting::LightColor.");
+		Globals::offsets.add("LightColor", "Lighting", 0, "Color3");
 	}
 
 	uintptr_t gradientTop = 0;
-	for (int i = 0; i < 0x1000; i++) {
-		Vector3 val = Mem::Read<Vector3>(lighting + i);
+	bool foundLight = false;
+	bool foundGrad1 = false;
+	bool foundGrad2 = false;
+	for (uintptr_t i = 0; i < 0x1000; i++) {
+		const Vector3 val = Mem::Read<Vector3>(lighting + i);
 
-		static bool foundLight = false;
-		if (abs(val.x - 0.0151139f) <= 0.01f &&
+		if (!foundLight &&
+			abs(val.x - 0.0151139f) <= 0.01f &&
 			abs(val.y - -0.026178f) <= 0.01f &&
-			abs(val.z - 0.999543f) <= 0.01f && !foundLight) {
+			abs(val.z - 0.999543f) <= 0.01f) {
 			foundLight = true;
 			Globals::offsets.add("LightDirection", "Lighting", i, "Vector3");
 		}
 
-		static bool foundGrad1 = false;
-		static bool foundGrad2 = false;
-		if (val.x == 1 && val.y == 1 && val.z == 1 && !foundGrad1) {
+		if (!foundGrad1 && val.x == 1 && val.y == 1 && val.z == 1) {
 			gradientTop = i;
 			foundGrad1 = true;
 			Globals::offsets.add("GradientTop", "Lighting", i, "Color3");
 		}
-		else if (val.x == 1 && val.y == 1 && val.z == 1 && !foundGrad2) {
+		else if (!foundGrad2 && val.x == 1 && val.y == 1 && val.z == 1) {
 			foundGrad2 = true;
 			Globals::offsets.add("GradientBottom", "Lighting", i, "Color3");
 		}
 	}
+	if (!foundLight) {
+		Logger::Log(Logger::Level::Warning, "Failed to locate Lighting::LightDirection.");
+		Globals::offsets.add("LightDirection", "Lighting", 0, "Vector3");
+	}
+	if (!foundGrad1) {
+		Logger::Log(Logger::Level::Warning, "Failed to locate Lighting::GradientTop.");
+		Globals::offsets.add("GradientTop", "Lighting", 0, "Color3");
+	}
+	if (!foundGrad2) {
+		Logger::Log(Logger::Level::Warning, "Failed to locate Lighting::GradientBottom.");
+		Globals::offsets.add("GradientBottom", "Lighting", 0, "Color3");
+	}
 
-	Helper::DoBasicScan(BasicScanConfig<bool>(
-		"GlobalShadows",
-		"Lighting",
-		{ lighting },
-		{ true },
-		gradientTop - sizeof(Vector3) - 0x2
-	));
+	if (gradientTop >= sizeof(Vector3) + 0x2) {
+		Helper::DoBasicScan(BasicScanConfig<bool>(
+			"GlobalShadows",
+			"Lighting",
+			{ lighting },
+			{ true },
+			gradientTop - sizeof(Vector3) - 0x2
+		));
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "GradientTop missing; skipping Lighting::GlobalShadows scan.");
+		Globals::offsets.add("GlobalShadows", "Lighting", 0, "bool");
+	}
 
-	uintptr_t moonPosOffset = Helper::DoBasicScan(BasicScanConfig<Vector3>(
+	const uintptr_t moonPosOffset = Helper::DoBasicScan(BasicScanConfig<Vector3>(
 		"MoonPosition",
 		"Lighting",
 		{ lighting },
 		{ Vector3(-0.0151139f, 0.026178f, 0.999543f) }
 	)).value;
 
-	uintptr_t sunPosOffset = Helper::DoBasicScan(BasicScanConfig<Vector3>(
-		"SunPosition",
-		"Lighting",
-		{ lighting },
-		{ Vector3(0.0151139f, -0.026178f, 0.999543f) },
-		moonPosOffset - sizeof(Vector3) - 0x2
-	)).value;
+	const uintptr_t sunPosOffset = (moonPosOffset >= sizeof(Vector3) + 0x2)
+		? Helper::DoBasicScan(BasicScanConfig<Vector3>(
+			"SunPosition",
+			"Lighting",
+			{ lighting },
+			{ Vector3(0.0151139f, -0.026178f, 0.999543f) },
+			moonPosOffset - sizeof(Vector3) - 0x2
+		)).value
+		: 0;
 
-	Globals::offsets.add("Source", "Lighting", sunPosOffset - 0x4, "int");
+	if (!moonPosOffset) {
+		Logger::Log(Logger::Level::Warning, "MoonPosition missing; skipping Lighting::SunPosition scan.");
+		Globals::offsets.add("SunPosition", "Lighting", 0, "Vector3");
+	}
+	if (sunPosOffset >= 0x4) {
+		Globals::offsets.add("Source", "Lighting", sunPosOffset - 0x4, "int");
+	}
+	else {
+		Logger::Log(Logger::Level::Warning, "SunPosition missing; skipping Lighting::Source.");
+		Globals::offsets.add("Source", "Lighting", 0, "int");
+	}
 
 	Helper::DoBasicScan(BasicScanConfig<uintptr_t>(
 		"Sky",
@@ -276,9 +313,9 @@ void Dump::Lighting() {
 		{ 21.f },
 		0x0,
 		0x1000,
-		0x1,
+		0x4,
 		false,
-		1.f
+		0.01f
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<float>(
@@ -288,9 +325,9 @@ void Dump::Lighting() {
 		{ 11.f },
 		0x0,
 		0x1000,
-		0x1,
+		0x4,
 		false,
-		1.f
+		0.01f
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<string>(
@@ -468,7 +505,12 @@ void Dump::Lighting() {
 		"Contrast",
 		"ColorCorrectionEffect",
 		{ colorCorrection },
-		{ 0.132f }
+		{ 0.132f },
+		0x0,
+		0x1000,
+		0x4,
+		false,
+		0.0001f
 	));
 
 	Helper::DoBasicScan(BasicScanConfig<Color3>(
